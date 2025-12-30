@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MCreator Web Lite</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: #f0f0f0; }
+  header { background: #4caf50; color: white; padding: 1em; text-align: center; }
+  main { padding: 1em; }
+  nav { display: flex; flex-wrap: wrap; margin-bottom: 1em; }
+  nav button { flex: 1; padding: 0.5em; margin: 0.2em; cursor: pointer; border: none; }
+  nav button.active { background: #45a049; color: white; }
+  section { display: none; background: white; padding: 1em; border-radius: 8px; box-shadow: 0 0 5px #aaa; margin-bottom: 1em; }
+  section.active { display: block; }
+  input, select, textarea, button { width: 100%; margin: 0.5em 0; padding: 0.5em; box-sizing: border-box; }
+  textarea { height: 150px; }
+  img.preview { max-width: 100px; margin: 0.5em 0; display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>MCreator Web Lite</h1>
+  <p>Prototipo de creación de mods en celular</p>
+</header>
+
+<main>
+  <nav>
+    <button class="tab-btn active" onclick="showTab('blocks')">Bloques</button>
+    <button class="tab-btn" onclick="showTab('items')">Items</button>
+    <button class="tab-btn" onclick="showTab('mobs')">Mobs</button>
+    <button class="tab-btn" onclick="showTab('gui')">GUI</button>
+    <button class="tab-btn" onclick="showTab('commands')">Comandos</button>
+    <button class="tab-btn" onclick="showTab('export')">Exportar</button>
+  </nav>
+
+  <!-- Bloques -->
+  <section id="blocks" class="active">
+    <h2>Crear Bloque</h2>
+    <input type="text" id="blockName" placeholder="Nombre del bloque">
+    <input type="color" id="blockColor" value="#ff0000">
+    <input type="number" id="blockHardness" placeholder="Dureza" value="1.5" step="0.1">
+    <input type="number" id="blockResistance" placeholder="Resistencia" value="10" step="0.1">
+    <input type="file" id="blockTexture" accept="image/*">
+    <img id="blockTexturePreview" class="preview" src="">
+    <button onclick="generateBlock()">Generar Bloque</button>
+    <textarea id="blockOutput" readonly></textarea>
+  </section>
+
+  <!-- Items -->
+  <section id="items">
+    <h2>Crear Item</h2>
+    <input type="text" id="itemName" placeholder="Nombre del item">
+    <input type="number" id="itemDamage" placeholder="Daño" value="0">
+    <input type="number" id="itemStack" placeholder="Stack" value="64">
+    <input type="file" id="itemTexture" accept="image/*">
+    <img id="itemTexturePreview" class="preview" src="">
+    <button onclick="generateItem()">Generar Item</button>
+    <textarea id="itemOutput" readonly></textarea>
+  </section>
+
+  <!-- Mobs -->
+  <section id="mobs">
+    <h2>Crear Mob</h2>
+    <input type="text" id="mobName" placeholder="Nombre del mob">
+    <input type="file" id="mobModel" accept=".json,.obj,.png">
+    <img id="mobModelPreview" class="preview" src="">
+    <button onclick="generateMob()">Generar Mob</button>
+    <textarea id="mobOutput" readonly></textarea>
+  </section>
+
+  <!-- GUI -->
+  <section id="gui">
+    <h2>Crear GUI</h2>
+    <input type="text" id="guiName" placeholder="Nombre de GUI">
+    <input type="file" id="guiImage" accept="image/*">
+    <img id="guiImagePreview" class="preview" src="">
+    <textarea id="guiOutput" placeholder="Aquí se generará la configuración JSON de GUI"></textarea>
+  </section>
+
+  <!-- Comandos -->
+  <section id="commands">
+    <h2>Comandos</h2>
+    <input type="text" id="commandName" placeholder="Nombre del comando">
+    <textarea id="commandCode" placeholder="Escribe el código o comando aquí"></textarea>
+  </section>
+
+  <!-- Exportar -->
+  <section id="export">
+    <h2>Exportar Mod</h2>
+    <label>Versión de Minecraft:</label>
+    <select id="mcVersion">
+      <option>1.20.1</option>
+      <option>1.19.4</option>
+      <option>1.18.2</option>
+    </select>
+    <label>Modloader:</label>
+    <select id="modLoader">
+      <option>Forge</option>
+      <option>Fabric</option>
+    </select>
+    <button onclick="exportMod()">Descargar ZIP del Mod</button>
+  </section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.11.0/dist/jszip.min.js"></script>
+<script>
+function showTab(tab) {
+  document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+  document.getElementById(tab).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+}
+
+// Vista previa de texturas
+document.getElementById('blockTexture').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if(file) document.getElementById('blockTexturePreview').src = URL.createObjectURL(file);
+});
+document.getElementById('itemTexture').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if(file) document.getElementById('itemTexturePreview').src = URL.createObjectURL(file);
+});
+document.getElementById('mobModel').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if(file) document.getElementById('mobModelPreview').src = URL.createObjectURL(file);
+});
+document.getElementById('guiImage').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if(file) document.getElementById('guiImagePreview').src = URL.createObjectURL(file);
+});
+
+// Generar JSON
+function generateBlock() {
+  const block = {
+    type: "block",
+    name: document.getElementById('blockName').value.trim(),
+    color: document.getElementById('blockColor').value,
+    hardness: parseFloat(document.getElementById('blockHardness').value),
+    resistance: parseFloat(document.getElementById('blockResistance').value),
+    texture: document.getElementById('blockTexture').files[0]?.name || ""
+  };
+  document.getElementById('blockOutput').value = JSON.stringify(block, null, 2);
+}
+
+function generateItem() {
+  const item = {
+    type: "item",
+    name: document.getElementById('itemName').value.trim(),
+    damage: parseInt(document.getElementById('itemDamage').value),
+    stack: parseInt(document.getElementById('itemStack').value),
+    texture: document.getElementById('itemTexture').files[0]?.name || ""
+  };
+  document.getElementById('itemOutput').value = JSON.stringify(item, null, 2);
+}
+
+function generateMob() {
+  const mob = {
+    type: "mob",
+    name: document.getElementById('mobName').value.trim(),
+    model: document.getElementById('mobModel').files[0]?.name || ""
+  };
+  document.getElementById('mobOutput').value = JSON.stringify(mob, null, 2);
+}
+
+// Exportar mod en ZIP
+async function exportMod() {
+  const zip = new JSZip();
+  // Agregar bloques/items/mobs
+  if(document.getElementById('blockOutput').value) zip.file("blocks.json", document.getElementById('blockOutput').value);
+  if(document.getElementById('itemOutput').value) zip.file("items.json", document.getElementById('itemOutput').value);
+  if(document.getElementById('mobOutput').value) zip.file("mobs.json", document.getElementById('mobOutput').value);
+  if(document.getElementById('guiOutput').value) zip.file("gui.json", document.getElementById('guiOutput').value);
+  if(document.getElementById('commandCode').value) zip.file("commands.txt", document.getElementById('commandCode').value);
+  
+  // Archivos subidos (texturas y modelos)
+  const files = [
+    document.getElementById('blockTexture').files[0],
+    document.getElementById('itemTexture').files[0],
+    document.getElementById('mobModel').files[0],
+    document.getElementById('guiImage').files[0]
+  ];
+  for(const f of files) {
+    if(f) zip.file(f.name, f);
+  }
+
+  // Metadata
+  const metadata = {
+    mcVersion: document.getElementById('mcVersion').value,
+    modLoader: document.getElementById('modLoader').value
+  };
+  zip.file("metadata.json", JSON.stringify(metadata, null, 2));
+
+  const content = await zip.generateAsync({type:"blob"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(content);
+  a.download = "mod_export.zip";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+</script>
+
+</body>
+</html>
